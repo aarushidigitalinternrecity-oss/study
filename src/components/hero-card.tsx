@@ -17,7 +17,7 @@ const features = [
 
 export function HeroCard() {
   return (
-    <Card className="w-full shadow-lg border-none bg-gradient-to-br from-primary/80 to-accent/60 text-primary-foreground">
+    <Card className="w-full shadow-lg border-none bg-gradient-to-br from-primary to-accent/80 text-primary-foreground">
       <CardHeader>
         <CardTitle className="text-3xl font-bold text-white">Smart Study Planner</CardTitle>
         <CardDescription className="text-primary-foreground/90 text-base">
