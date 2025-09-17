@@ -1,0 +1,91 @@
+
+"use client";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
+import type { StudyPlan, DaySchedule } from "@/lib/types";
+
+interface TodaysProgressModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  plan: StudyPlan;
+  onPlanChange: (newPlan: StudyPlan) => void;
+}
+
+export function TodaysProgressModal({ isOpen, onClose, plan, onPlanChange }: TodaysProgressModalProps) {
+  const today = new Date();
+  const dayIndex = (today.getDay() + 6) % 7; // Monday = 0
+  const todaySchedule: DaySchedule | undefined = plan.dailyTimetable.find(
+    (d, i) => i === dayIndex && d.day.toLowerCase() === today.toLocaleString('en-US', { weekday: 'long' }).toLowerCase()
+  );
+
+  const handleToggleDone = (slotIndex: number) => {
+    const newPlan = JSON.parse(JSON.stringify(plan));
+    const completionKey = `${dayIndex}-${slotIndex}`;
+    newPlan.completion[completionKey] = !newPlan.completion[completionKey];
+    onPlanChange(newPlan);
+  };
+
+  const calculateCompletion = () => {
+    if (!todaySchedule) return 0;
+    const studySlots = todaySchedule.schedule.filter(s => s.subject !== "Break");
+    if (studySlots.length === 0) return 100;
+    
+    const completedSlots = studySlots.filter((slot, i) => {
+        const originalIndex = todaySchedule.schedule.indexOf(slot);
+        return plan.completion[`${dayIndex}-${originalIndex}`];
+    }).length;
+
+    return (completedSlots / studySlots.length) * 100;
+  };
+  
+  const completionPercentage = calculateCompletion();
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Today's Progress</DialogTitle>
+          <DialogDescription>Check off your completed sessions for today.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          {todaySchedule && todaySchedule.schedule.length > 0 ? (
+            todaySchedule.schedule.map((slot, slotIndex) => (
+              <div key={slotIndex} className="flex items-center space-x-3 p-2 rounded-md hover:bg-accent">
+                <Checkbox
+                  id={`today-${slotIndex}`}
+                  checked={plan.completion[`${dayIndex}-${slotIndex}`] || false}
+                  onCheckedChange={() => handleToggleDone(slotIndex)}
+                  disabled={slot.subject === 'Break'}
+                />
+                <Label htmlFor={`today-${slotIndex}`} className="flex-grow">
+                  <span className="font-medium">{slot.timeSlot}</span> - {slot.subject}
+                  {slot.topic && <span className="text-muted-foreground text-sm block">{slot.topic}</span>}
+                </Label>
+              </div>
+            ))
+          ) : (
+            <p className="text-muted-foreground text-center py-4">No sessions scheduled for today.</p>
+          )}
+        </div>
+        <div className="mt-6">
+            <div className="flex justify-between items-center mb-1">
+                <Label>Daily Goal</Label>
+                <span className="font-bold">{Math.round(completionPercentage)}%</span>
+            </div>
+            <Progress value={completionPercentage} />
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+    
