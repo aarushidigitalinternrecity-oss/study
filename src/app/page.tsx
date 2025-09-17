@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -5,29 +6,88 @@ import { Home as HomeIcon, ListChecks, BarChart2, Settings } from "lucide-react"
 
 import { DashboardView } from "@/components/dashboard-view";
 import { StudyPlanTab } from "@/components/study-plan-tab";
+import useLocalStorage from "@/hooks/use-local-storage";
+import type { StudyPlan } from "@/lib/types";
+
+import { FocusTimerScreen } from "@/screens/focus-timer-screen";
+import { AdaptivePlanScreen } from "@/screens/adaptive-plan-screen";
+import { ProgressTrackerScreen } from "@/screens/progress-tracker-screen";
+import { AddSessionFormScreen } from "@/screens/add-session-form-screen";
 
 const tabs = [
-  { name: "Dashboard", icon: HomeIcon, content: DashboardView },
-  { name: "Study Plan", icon: ListChecks, content: StudyPlanTab },
-  { name: "Analytics", icon: BarChart2, content: () => <div className="flex justify-center items-center h-full"><p className="text-muted-foreground">Analytics Coming Soon</p></div> },
-  { name: "Settings", icon: Settings, content: () => <div className="flex justify-center items-center h-full"><p className="text-muted-foreground">Settings Coming Soon</p></div> },
+  { name: "Dashboard", icon: HomeIcon },
+  { name: "Study Plan", icon: ListChecks },
+  { name: "Analytics", icon: BarChart2 },
+  { name: "Settings", icon: Settings },
 ];
+
+export type Screen = "Dashboard" | "FocusTimer" | "AdaptivePlan" | "ProgressTracker" | "AddSession";
+
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState("Dashboard");
+  const [currentScreen, setCurrentScreen] = useState<Screen>("Dashboard");
+  
+  const [plan, setPlan] = useLocalStorage<StudyPlan | null>("studyPlan", null);
 
-  const ActiveContent = tabs.find((tab) => tab.name === activeTab)?.content || (() => null);
+  const handlePlanChange = (newPlan: StudyPlan) => {
+    setPlan(newPlan);
+  };
+  
+  const navigateTo = (screen: Screen) => {
+      setCurrentScreen(screen);
+  };
+
+  const renderActiveContent = () => {
+    switch (currentScreen) {
+        case "FocusTimer":
+            return <FocusTimerScreen onBack={() => navigateTo("Dashboard")} plan={plan} onPlanChange={handlePlanChange} />;
+        case "AdaptivePlan":
+            return <AdaptivePlanScreen onBack={() => navigateTo("Dashboard")} plan={plan} onPlanChange={handlePlanChange} />;
+        case "ProgressTracker":
+            return <ProgressTrackerScreen onBack={() => navigateTo("Dashboard")} plan={plan} onPlanChange={handlePlanChange} />;
+        case "AddSession":
+            return <AddSessionFormScreen onBack={() => navigateTo("Dashboard")} plan={plan} onPlanChange={handlePlanChange} />;
+        default:
+             if (activeTab === "Dashboard") {
+                return <DashboardView navigateTo={navigateTo} />;
+            }
+            if (activeTab === "Study Plan") {
+                return <StudyPlanTab />;
+            }
+            if (activeTab === "Analytics") {
+                return <div className="flex justify-center items-center h-full"><p className="text-muted-foreground">Analytics Coming Soon</p></div>;
+            }
+            if (activeTab === "Settings") {
+                return <div className="flex justify-center items-center h-full"><p className="text-muted-foreground">Settings Coming Soon</p></div>;
+            }
+            return null;
+    }
+  }
+  
+  const getHeaderTitle = () => {
+    if (currentScreen !== 'Dashboard') {
+        switch(currentScreen){
+            case 'FocusTimer': return 'Focus Timer';
+            case 'AdaptivePlan': return 'Adaptive Plan Update';
+            case 'ProgressTracker': return 'Today\'s Progress';
+            case 'AddSession': return 'Add Study Session';
+            default: return 'Dashboard';
+        }
+    }
+    return activeTab;
+  }
 
   return (
     <div className="min-h-screen bg-background font-body flex flex-col">
       <header className="p-4 border-b sticky top-0 bg-background/95 backdrop-blur-sm z-10">
         <h1 className="text-2xl font-bold font-headline text-primary text-center">
-          {activeTab}
+          {getHeaderTitle()}
         </h1>
       </header>
 
       <main className="flex-grow p-4 md:p-6 pb-24">
-        <ActiveContent />
+        {renderActiveContent()}
       </main>
 
       <nav className="fixed bottom-0 left-0 right-0 bg-card border-t shadow-t-lg z-20">
@@ -35,9 +95,12 @@ export default function HomePage() {
           {tabs.map((tab) => (
             <button
               key={tab.name}
-              onClick={() => setActiveTab(tab.name)}
+              onClick={() => {
+                  setActiveTab(tab.name);
+                  setCurrentScreen("Dashboard");
+              }}
               className={`flex flex-col items-center justify-center gap-1 p-2 rounded-lg transition-colors ${
-                activeTab === tab.name
+                activeTab === tab.name && currentScreen === 'Dashboard'
                   ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-accent"
               }`}
@@ -51,3 +114,4 @@ export default function HomePage() {
     </div>
   );
 }
+

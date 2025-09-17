@@ -2,25 +2,20 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { StudyPlan } from "@/lib/types";
+import { ArrowLeft } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
-interface FocusTimerModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  plan: StudyPlan;
+interface FocusTimerScreenProps {
+  onBack: () => void;
+  plan: StudyPlan | null;
   onPlanChange: (newPlan: StudyPlan) => void;
 }
 
-export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTimerModalProps) {
+export function FocusTimerScreen({ onBack, plan, onPlanChange }: FocusTimerScreenProps) {
+  const { toast } = useToast();
   const [timer, setTimer] = useState(0);
   const [initialTime, setInitialTime] = useState(0);
   const [customTime, setCustomTime] = useState(25);
@@ -33,11 +28,9 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
     const dayIndex = (today.getDay() + 6) % 7;
     const todaySchedule = plan.dailyTimetable[dayIndex];
     if (todaySchedule && todaySchedule.day.toLowerCase() === today.toLocaleString('en-US', { weekday: 'long' }).toLowerCase()) {
-      const now = today.getHours() * 60 + today.getMinutes();
       for (let i = 0; i < todaySchedule.schedule.length; i++) {
         const slot = todaySchedule.schedule[i];
         const isDone = plan.completion[`${dayIndex}-${i}`];
-        
         if (!isDone && slot.subject !== "Break") {
             return `${dayIndex}-${i}`;
         }
@@ -53,27 +46,32 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
         setTimer((t) => t - 1);
       }, 1000);
     } else if (isActive && timer === 0) {
-      if (sessionKey) {
+      if (sessionKey && plan) {
         const newPlan = JSON.parse(JSON.stringify(plan));
         newPlan.completion[sessionKey] = true;
         onPlanChange(newPlan);
+        toast({ title: "✨ Progress updated", description: "Session marked as complete!" });
       }
       setIsActive(false);
-      onClose();
-      // Optional: Add a notification/sound
+      onBack();
     }
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [isActive, timer, plan, onPlanChange, sessionKey, onClose]);
+  }, [isActive, timer, plan, onPlanChange, sessionKey, onBack, toast]);
 
   const startTimer = (minutes: number) => {
     if (minutes > 0) {
       const currentSessionKey = findNextSessionKey();
-      setSessionKey(currentSessionKey);
-      setInitialTime(minutes * 60);
-      setTimer(minutes * 60);
-      setIsActive(true);
+      if (currentSessionKey) {
+        setSessionKey(currentSessionKey);
+        setInitialTime(minutes * 60);
+        setTimer(minutes * 60);
+        setIsActive(true);
+        toast({ title: "✅ Timer started", description: `Focus for ${minutes} minutes!` });
+      } else {
+        toast({ variant: "destructive", title: "No upcoming sessions", description: "There are no sessions to start a timer for." });
+      }
     }
   };
 
@@ -84,40 +82,18 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
   };
 
   const progress = initialTime > 0 ? ((initialTime - timer) / initialTime) * 100 : 0;
-
-  const handleClose = () => {
-    setIsActive(false);
-    setTimer(0);
-    onClose();
-  };
   
-  useEffect(() => {
-    if(isOpen) {
-        setIsActive(false);
-        setTimer(0);
-        setCustomTime(25);
-    }
-  }, [isOpen]);
-
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Focus Timer</DialogTitle>
-          <DialogDescription>Select a duration and start your focus session.</DialogDescription>
-        </DialogHeader>
+    <div className="flex flex-col h-full items-center justify-center text-center">
+        <Button variant="ghost" onClick={onBack} className="absolute top-4 left-4 md:top-6 md:left-6">
+            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard
+        </Button>
+
         {isActive ? (
           <div className="flex flex-col items-center justify-center space-y-6 p-8">
             <div className="relative h-48 w-48">
               <svg className="h-full w-full" viewBox="0 0 100 100">
-                <circle
-                  className="text-gray-200 stroke-current"
-                  strokeWidth="10"
-                  cx="50"
-                  cy="50"
-                  r="40"
-                  fill="transparent"
-                ></circle>
+                <circle className="text-gray-200 stroke-current" strokeWidth="10" cx="50" cy="50" r="40" fill="transparent"></circle>
                 <circle
                   className="text-primary stroke-current"
                   strokeWidth="10"
@@ -138,8 +114,10 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
             <Button onClick={() => setIsActive(false)} variant="destructive">Stop</Button>
           </div>
         ) : (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-4 max-w-sm w-full">
+             <h2 className="text-xl font-semibold">Start a Focus Session</h2>
+             <p className="text-muted-foreground">Select a duration to begin your study timer.</p>
+            <div className="grid grid-cols-2 gap-4 pt-4">
               <Button onClick={() => startTimer(25)} size="lg">25 min</Button>
               <Button onClick={() => startTimer(45)} size="lg">45 min</Button>
             </div>
@@ -154,7 +132,6 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
             </div>
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+    </div>
   );
 }

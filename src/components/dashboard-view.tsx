@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   Card,
   CardContent,
@@ -18,22 +18,14 @@ import {
   Timer,
   PlusCircle,
   CalendarCheck,
-  Edit,
 } from "lucide-react";
 import useLocalStorage from "@/hooks/use-local-storage";
 import type { StudyPlan } from "@/lib/types";
 import { HeroCard } from "./hero-card";
-import { FocusTimerModal } from "./focus-timer-modal";
-import { AddSessionModal } from "./add-session-modal";
-import { AdaptiveUpdateModal } from "./adaptive-update-modal";
-import { TodaysProgressModal } from "./todays-progress-modal";
+import type { Screen } from "@/app/page";
 
-export function DashboardView() {
-  const [plan, setPlan] = useLocalStorage<StudyPlan | null>("studyPlan", null);
-  const [isFocusTimerOpen, setIsFocusTimerOpen] = useState(false);
-  const [isAddSessionOpen, setIsAddSessionOpen] = useState(false);
-  const [isAdaptiveUpdateOpen, setIsAdaptiveUpdateOpen] = useState(false);
-  const [isTodaysProgressOpen, setIsTodaysProgressOpen] = useState(false);
+export function DashboardView({ navigateTo }: { navigateTo: (screen: Screen) => void }) {
+  const [plan] = useLocalStorage<StudyPlan | null>("studyPlan", null);
   
   const { weeklyCompletion, streak, nextSession, achievement, todayCompletion } = useMemo(() => {
     if (!plan) {
@@ -61,7 +53,7 @@ export function DashboardView() {
     if(todaySchedule && todaySchedule.day.toLowerCase() === today.toLocaleString('en-US', { weekday: 'long' }).toLowerCase()) {
       const todayStudySlots = todaySchedule.schedule.filter(s => s.subject !== "Break");
       if(todayStudySlots.length > 0) {
-          const completedToday = todayStudySlots.filter((slot, i) => {
+          const completedToday = todayStudySlots.filter((slot) => {
               const slotIndex = todaySchedule.schedule.indexOf(slot);
               return plan.completion[`${adjustedDayIndex}-${slotIndex}`];
           }).length;
@@ -114,7 +106,7 @@ export function DashboardView() {
                 else break;
             }
 
-            const completedCount = studySlots.filter((slot, slotIndex) => {
+            const completedCount = studySlots.filter((slot) => {
                 const originalIndex = daySchedule.schedule.indexOf(slot);
                 return plan.completion[`${dayIndex}-${originalIndex}`];
             }).length;
@@ -149,15 +141,11 @@ export function DashboardView() {
 
   const motivation = "The secret to getting ahead is getting started.";
 
-  const handlePlanChange = (newPlan: StudyPlan) => {
-    setPlan(newPlan);
-  };
-  
   const quickActions = [
-    { name: "Focus Timer", icon: Timer, action: () => setIsFocusTimerOpen(true) },
-    { name: "Adaptive Update", icon: CheckCircle2, action: () => setIsAdaptiveUpdateOpen(true) },
-    { name: "Today's Progress", icon: CalendarCheck, action: () => setIsTodaysProgressOpen(true) },
-    { name: "Add Session", icon: PlusCircle, action: () => setIsAddSessionOpen(true) },
+    { name: "Focus Timer", icon: Timer, action: () => navigateTo("FocusTimer") },
+    { name: "Adaptive Update", icon: CheckCircle2, action: () => navigateTo("AdaptivePlan") },
+    { name: "Today's Progress", icon: CalendarCheck, action: () => navigateTo("ProgressTracker") },
+    { name: "Add Session", icon: PlusCircle, action: () => navigateTo("AddSession") },
   ];
 
 
@@ -247,16 +235,6 @@ export function DashboardView() {
           </div>
         </CardContent>
       </Card>
-
-      {plan && (
-        <>
-          <FocusTimerModal isOpen={isFocusTimerOpen} onClose={() => setIsFocusTimerOpen(false)} plan={plan} onPlanChange={handlePlanChange} />
-          <AddSessionModal isOpen={isAddSessionOpen} onClose={() => setIsAddSessionOpen(false)} plan={plan} onPlanChange={handlePlanChange} />
-          <AdaptiveUpdateModal isOpen={isAdaptiveUpdateOpen} onClose={() => setIsAdaptiveUpdateOpen(false)} plan={plan} onPlanChange={handlePlanChange} />
-          <TodaysProgressModal isOpen={isTodaysProgressOpen} onClose={() => setIsTodaysProgressOpen(false)} plan={plan} onPlanChange={handlePlanChange} />
-        </>
-      )}
     </div>
   );
 }
-
