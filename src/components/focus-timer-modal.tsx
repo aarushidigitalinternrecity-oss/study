@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { StudyPlan } from "@/lib/types";
+import type { StudyPlan, TimeSlot } from "@/lib/types";
 
 interface FocusTimerModalProps {
   isOpen: boolean;
@@ -26,6 +26,35 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
   const [customTime, setCustomTime] = useState(0);
   const [isActive, setIsActive] = useState(false);
   const [sessionKey, setSessionKey] = useState<string | null>(null);
+
+  const findNextSessionKey = useCallback(() => {
+    const today = new Date();
+    const dayIndex = (today.getDay() + 6) % 7;
+    const todaySchedule = plan.dailyTimetable[dayIndex];
+    if (todaySchedule && todaySchedule.day.toLowerCase() === today.toLocaleString('en-US', { weekday: 'long' }).toLowerCase()) {
+      const now = today.getHours() * 60 + today.getMinutes();
+      for (let i = 0; i < todaySchedule.schedule.length; i++) {
+        const slot = todaySchedule.schedule[i];
+        const isDone = plan.completion[`${dayIndex}-${i}`];
+        const timeParts = slot.timeSlot.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*-\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+
+        if (!isDone && slot.subject !== "Break" && timeParts) {
+           let startHour = parseInt(timeParts[1], 10);
+           const startPeriod = (timeParts[3] || 'am').toLowerCase();
+           
+           if(startPeriod === 'pm' && startHour !== 12) startHour+=12;
+           if(startPeriod === 'am' && startHour === 12) startHour=0;
+           
+           const startTimeInMinutes = startHour * 60 + (parseInt(timeParts[2] || "0", 10));
+
+           if (startTimeInMinutes >= now) {
+             return `${dayIndex}-${i}`;
+           }
+        }
+      }
+    }
+    return null;
+  }, [plan]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
@@ -47,22 +76,6 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
       if (interval) clearInterval(interval);
     };
   }, [isActive, timer, plan, onPlanChange, sessionKey, onClose]);
-
-  const findNextSessionKey = () => {
-    const today = new Date();
-    const dayIndex = (today.getDay() + 6) % 7;
-    const todaySchedule = plan.dailyTimetable[dayIndex];
-    if (todaySchedule) {
-      for (let i = 0; i < todaySchedule.schedule.length; i++) {
-        const slot = todaySchedule.schedule[i];
-        const isDone = plan.completion[`${dayIndex}-${i}`];
-        if (!isDone && slot.subject !== "Break") {
-          return `${dayIndex}-${i}`;
-        }
-      }
-    }
-    return null;
-  };
 
   const startTimer = (minutes: number) => {
     if (minutes > 0) {
@@ -87,6 +100,14 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
     setTimer(0);
     onClose();
   };
+  
+  useEffect(() => {
+    if(isOpen) {
+        setIsActive(false);
+        setTimer(0);
+        setCustomTime(0);
+    }
+  }, [isOpen]);
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
