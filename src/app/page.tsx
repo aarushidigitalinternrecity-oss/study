@@ -9,6 +9,7 @@ import type { StudyPlan, StudyPlanFormValues } from "@/lib/types";
 import { QuestionnaireForm } from "@/components/questionnaire-form";
 import { StudyPlanView } from "@/components/study-plan-view";
 import { LoadingSpinner } from "@/components/loading-spinner";
+import { HeroCard } from "@/components/hero-card";
 import { Button } from "@/components/ui/button";
 import { Edit, Save, Plus, RefreshCw } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -104,7 +105,8 @@ export default function Home() {
         </p>
       </header>
       <main className="p-4 md:p-6 pb-24">
-        {renderContent()}
+        <HeroCard />
+        <div className="mt-8">{renderContent()}</div>
       </main>
 
       {isPlanInitialized && !isLoading && (
