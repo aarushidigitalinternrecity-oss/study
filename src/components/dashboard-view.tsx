@@ -1,50 +1,27 @@
 
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import {
   Award,
   BarChart,
-  Edit,
   Flame,
   LineChart,
-  Plus,
-  RefreshCcw,
-  Target,
-  Timer,
 } from "lucide-react";
 import useLocalStorage from "@/hooks/use-local-storage";
 import type { StudyPlan } from "@/lib/types";
-import { FocusTimerModal } from "./focus-timer-modal";
-import { AddSessionModal } from "./add-session-modal";
-import { TodaysProgressModal } from "./todays-progress-modal";
-import { AdaptiveUpdateModal } from "./adaptive-update-modal";
 import { HeroCard } from "./hero-card";
 
 export function DashboardView() {
-  const [plan, setPlan] = useLocalStorage<StudyPlan | null>("studyPlan", null);
-  const [isFocusTimerOpen, setFocusTimerOpen] = useState(false);
-  const [isAddSessionOpen, setAddSessionOpen] = useState(false);
-  const [isTodaysProgressOpen, setTodaysProgressOpen] = useState(false);
-  const [isAdaptiveUpdateOpen, setAdaptiveUpdateOpen] = useState(false);
-
-  const quickActions = [
-    { text: "Focus Timer", icon: Timer, action: () => setFocusTimerOpen(true) },
-    { text: "Adaptive Update", icon: RefreshCcw, action: () => setAdaptiveUpdateOpen(true) },
-    { text: "Today's Goals", icon: Target, action: () => setTodaysProgressOpen(true) },
-    { text: "Add Session", icon: Plus, action: () => setAddSessionOpen(true) },
-    { text: "Edit Plan", icon: Edit, action: () => {} }, // Assuming this navigates or similar
-  ];
-
+  const [plan] = useLocalStorage<StudyPlan | null>("studyPlan", null);
+  
   const { weeklyCompletion, streak, nextSession, achievement } = useMemo(() => {
     if (!plan) {
       return {
@@ -137,58 +114,6 @@ export function DashboardView() {
           </CardContent>
         </Card>
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 text-center">
-          {quickActions.map((action, index) => (
-            <div key={index} className="flex flex-col items-center gap-2">
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-14 w-14 rounded-full"
-                onClick={action.action}
-                disabled={!plan && action.text !== 'Edit Plan'}
-              >
-                <action.icon className="h-6 w-6" />
-              </Button>
-              <span className="text-sm font-medium">{action.text}</span>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-      
-      {plan && (
-        <>
-          <FocusTimerModal
-            isOpen={isFocusTimerOpen}
-            onClose={() => setFocusTimerOpen(false)}
-            plan={plan}
-            onPlanChange={setPlan}
-          />
-          <AddSessionModal
-            isOpen={isAddSessionOpen}
-            onClose={() => setAddSessionOpen(false)}
-            plan={plan}
-            onPlanChange={setPlan}
-          />
-          <TodaysProgressModal
-             isOpen={isTodaysProgressOpen}
-             onClose={() => setTodaysProgressOpen(false)}
-             plan={plan}
-             onPlanChange={setPlan}
-          />
-          <AdaptiveUpdateModal
-            isOpen={isAdaptiveUpdateOpen}
-            onClose={() => setAdaptiveUpdateOpen(false)}
-            plan={plan}
-            onPlanChange={setPlan}
-          />
-        </>
-      )}
-
 
       <Card>
         <CardHeader>
