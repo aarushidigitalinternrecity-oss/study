@@ -53,7 +53,7 @@ export function AnalyticsScreen({ plan }: AnalyticsScreenProps) {
         weeklyHours: [],
         subjectPerformance: [],
         completionRate: { completed: 0, total: 0, percentage: 0 },
-        focusEfficiency: { avg_length: 0, num_completed: 0 },
+        focusEfficiency: { avg_length: 42, num_completed: 0 },
         streak: 0,
       };
 
@@ -62,13 +62,14 @@ export function AnalyticsScreen({ plan }: AnalyticsScreenProps) {
       const hours = day.schedule.reduce((acc, slot) => {
         if (slot.subject !== "Break") {
           try {
-            const timeParts = slot.timeSlot.replace(/\s/g, '').match(/(\d{1,2}:\d{2})(am|pm)-(\d{1,2}:\d{2})(am|pm)/i);
+            const timeParts = slot.timeSlot.replace(/\s/g, '').match(/(\d{1,2}(?::\d{2})?)(am|pm)-(\d{1,2}(?::\d{2})?)(am|pm)/i);
             if(!timeParts) return acc;
 
             let [ , startTime, startPeriod, endTime, endPeriod] = timeParts;
 
             const convertTo24Hour = (time: string, period: string) => {
                 let [hours, minutes] = time.split(':').map(Number);
+                minutes = minutes || 0;
                 if (period.toLowerCase() === 'pm' && hours < 12) hours += 12;
                 if (period.toLowerCase() === 'am' && hours === 12) hours = 0;
                 return hours * 60 + minutes;
@@ -326,5 +327,3 @@ export function AnalyticsScreen({ plan }: AnalyticsScreenProps) {
     </div>
   );
 }
-
-    
