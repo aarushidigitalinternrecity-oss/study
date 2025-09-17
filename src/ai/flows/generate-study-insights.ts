@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview This file defines a Genkit flow for generating study insights based on a user's study plan and progress.
@@ -36,12 +37,10 @@ export async function generateStudyInsights(input: { studyPlan: StudyPlan }): Pr
                     // Consider it missed only if the day is in the past
                     const today = new Date();
                     today.setHours(0,0,0,0);
-                    const dayOfWeek = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+                    const dayOfWeek = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
                     const scheduleDayIndex = dayOfWeek.indexOf(day.day.toLowerCase());
-                    const todayIndex = today.getDay();
+                    const todayIndex = (today.getDay() + 6) % 7; // Monday = 0
 
-                    // Simple assumption: if the day index is before today's index, it's in the past
-                    // This doesn't account for week rollovers perfectly but is a good approximation
                     if(scheduleDayIndex < todayIndex) {
                        missedSessions.push({ subject: slot.subject, day: day.day });
                     }
@@ -90,3 +89,5 @@ const studyInsightsFlow = ai.defineFlow(
     return output!;
   }
 );
+
+    

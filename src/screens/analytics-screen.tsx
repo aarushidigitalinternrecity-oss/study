@@ -61,11 +61,30 @@ export function AnalyticsScreen({ plan }: AnalyticsScreenProps) {
     const weeklyHoursData = plan.dailyTimetable.map((day, dayIndex) => {
       const hours = day.schedule.reduce((acc, slot) => {
         if (slot.subject !== "Break") {
-          const timeParts = slot.timeSlot.split("-");
-          const startTime = new Date(`1970/01/01 ${timeParts[0].trim()}`);
-          const endTime = new Date(`1970/01/01 ${timeParts[1].trim()}`);
-          const duration = (endTime.getTime() - startTime.getTime()) / (1000 * 60 * 60);
-          return acc + duration;
+          try {
+            const timeParts = slot.timeSlot.replace(/\s/g, '').match(/(\d{1,2}:\d{2})(am|pm)-(\d{1,2}:\d{2})(am|pm)/i);
+            if(!timeParts) return acc;
+
+            let [ , startTime, startPeriod, endTime, endPeriod] = timeParts;
+
+            const convertTo24Hour = (time: string, period: string) => {
+                let [hours, minutes] = time.split(':').map(Number);
+                if (period.toLowerCase() === 'pm' && hours < 12) hours += 12;
+                if (period.toLowerCase() === 'am' && hours === 12) hours = 0;
+                return hours * 60 + minutes;
+            };
+            
+            const startMinutes = convertTo24Hour(startTime, startPeriod);
+            const endMinutes = convertTo24Hour(endTime, endPeriod);
+            
+            if (endMinutes < startMinutes) return acc; // handles invalid ranges across midnight for simplicity
+
+            const duration = (endMinutes - startMinutes) / 60;
+            return acc + duration;
+          } catch(e) {
+            // Fallback for unexpected time formats, assumes 1 hour per session
+            return acc + 1;
+          }
         }
         return acc;
       }, 0);
@@ -89,15 +108,19 @@ export function AnalyticsScreen({ plan }: AnalyticsScreenProps) {
 
     // Completion Rate
     const completedSlots = Object.values(plan.completion).filter(Boolean).length;
-    const completionPercentage = totalStudySlots > 0 ? (completedSlots / totalStudySlots) * 100 : 0;
+    
+    // Filter out non-study slots for completion rate calculation
+    const allStudySlots = plan.dailyTimetable.flatMap(d => d.schedule.filter(s => s.subject !== 'Break')).length;
+    const completionPercentage = allStudySlots > 0 ? (completedSlots / allStudySlots) * 100 : 0;
+
     const completionRateData = {
       completed: completedSlots,
-      total: totalStudySlots,
+      total: allStudySlots,
       percentage: Math.round(completionPercentage),
     };
     
-    // Focus Efficiency (Placeholder - requires timer integration)
-    const focusEfficiencyData = { avg_length: 25, num_completed: completedSlots };
+    // Focus Efficiency (Placeholder - requires timer integration for real data)
+    const focusEfficiencyData = { avg_length: 42, num_completed: completedSlots };
 
     // Streak
     let currentStreak = 0;
@@ -162,7 +185,7 @@ export function AnalyticsScreen({ plan }: AnalyticsScreenProps) {
             📊 Your Study Analytics
           </CardTitle>
           <CardDescription className="text-white/90">
-            Track, Improve, Succeed
+            Track your progress, improve your focus, and succeed smarter.
           </CardDescription>
         </CardHeader>
       </Card>
@@ -197,9 +220,9 @@ export function AnalyticsScreen({ plan }: AnalyticsScreenProps) {
           </CardHeader>
           <CardContent className="flex flex-col items-center justify-center gap-2">
             <Flame className={`w-16 h-16 ${streak > 0 ? "text-amber-500" : "text-muted-foreground"}`} />
-            <div className="text-4xl font-bold">{streak} Days</div>
+            <div className="text-4xl font-bold">{streak} Days in a row</div>
              <p className="text-sm text-muted-foreground text-center">
-                {streak > 0 ? "You're on fire! Keep the momentum." : "Complete a day with 70%+ to start a streak."}
+                {streak > 0 ? "You're on fire! Keep the momentum." : "Start your streak today!"}
             </p>
           </CardContent>
         </Card>
@@ -244,7 +267,7 @@ export function AnalyticsScreen({ plan }: AnalyticsScreenProps) {
             <CardTitle>Completion Rate</CardTitle>
             <CardDescription>Planned vs. completed sessions.</CardDescription>
           </CardHeader>
-          <CardContent className="flex items-center justify-center">
+          <CardContent className="flex flex-col items-center justify-center pt-4">
             <div className="relative h-36 w-36">
               <svg className="h-full w-full" viewBox="0 0 100 100">
                 <circle className="text-gray-200 dark:text-gray-700 stroke-current" strokeWidth="10" cx="50" cy="50" r="40" fill="transparent"></circle>
@@ -263,9 +286,9 @@ export function AnalyticsScreen({ plan }: AnalyticsScreenProps) {
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-3xl font-bold">{completionRate.percentage}%</span>
-                 <span className="text-xs text-muted-foreground">Completed</span>
               </div>
             </div>
+             <span className="text-sm text-muted-foreground mt-2">{completionRate.completed} of {completionRate.total} sessions done</span>
           </CardContent>
         </Card>
 
@@ -274,11 +297,9 @@ export function AnalyticsScreen({ plan }: AnalyticsScreenProps) {
             <CardTitle>Focus Efficiency</CardTitle>
             <CardDescription>Your Pomodoro stats.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2 text-center">
-            <div className="text-3xl font-bold">{focusEfficiency.num_completed}</div>
-            <p className="text-sm text-muted-foreground">Sessions completed</p>
-            <div className="text-3xl font-bold pt-2">{focusEfficiency.avg_length} min</div>
-            <p className="text-sm text-muted-foreground">Average session</p>
+          <CardContent className="space-y-2 text-center pt-8">
+             <p className="text-sm text-muted-foreground">Avg Focus Time: <span className="font-bold text-foreground">{focusEfficiency.avg_length} min</span></p>
+             <p className="text-sm text-muted-foreground"> <span className="font-bold text-foreground">{focusEfficiency.num_completed}</span> sessions done</p>
           </CardContent>
         </Card>
 
@@ -305,3 +326,5 @@ export function AnalyticsScreen({ plan }: AnalyticsScreenProps) {
     </div>
   );
 }
+
+    
