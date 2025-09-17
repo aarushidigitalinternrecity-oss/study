@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
-import { Trash2, Plus, Flame } from "lucide-react";
+import { Trash2, Plus } from "lucide-react";
 import { WeeklyStreak } from "./weekly-streak";
 
 const subjects = [
@@ -79,11 +79,14 @@ export function StudyPlanView({
   };
 
   const calculateDailyCompletion = (day: DaySchedule, dayIndex: number) => {
-    const totalSlots = day.schedule.length;
+    const studySlots = day.schedule.filter(s => s.subject !== "Break");
+    const totalSlots = studySlots.length;
     if (totalSlots === 0) return 0;
+    
     const completedSlots = day.schedule.filter(
-      (_, slotIndex) => plan.completion[`${dayIndex}-${slotIndex}`]
+      (slot, slotIndex) => slot.subject !== "Break" && plan.completion[`${dayIndex}-${slotIndex}`]
     ).length;
+
     return (completedSlots / totalSlots) * 100;
   };
 
@@ -97,7 +100,7 @@ export function StudyPlanView({
             key={day.day}
             className="shadow-md border-none overflow-hidden"
           >
-            <CardHeader className="bg-accent/50">
+            <CardHeader className="bg-card-foreground/5 dark:bg-card-foreground/10">
               <CardTitle className="font-headline text-xl">{day.day}</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -175,6 +178,7 @@ export function StudyPlanView({
                           onCheckedChange={() =>
                             handleToggleDone(dayIndex, slotIndex)
                           }
+                          disabled={slot.subject === 'Break'}
                         />
                         <div className="w-24 text-muted-foreground font-medium">
                           {slot.timeSlot}
@@ -184,7 +188,7 @@ export function StudyPlanView({
                             className={`font-semibold ${
                               plan.completion[`${dayIndex}-${slotIndex}`]
                                 ? "line-through text-muted-foreground"
-                                : "text-primary-foreground-"
+                                : ""
                             }`}
                           >
                             {slot.subject}
@@ -207,7 +211,7 @@ export function StudyPlanView({
                 ))}
               </div>
               {isEditing && (
-                <div className="p-4 bg-gray-50">
+                <div className="p-4 bg-gray-50 dark:bg-gray-900">
                   <Button
                     variant="outline"
                     className="w-full"
@@ -218,8 +222,8 @@ export function StudyPlanView({
                 </div>
               )}
             </CardContent>
-            {!isEditing && day.schedule.length > 0 && (
-              <CardFooter className="p-4 bg-accent/20">
+            {!isEditing && day.schedule.filter(s => s.subject !== "Break").length > 0 && (
+              <CardFooter className="p-4 bg-card-foreground/5 dark:bg-card-foreground/10">
                 <div className="w-full flex items-center gap-4">
                   <span className="text-sm text-muted-foreground w-24">
                     Completion

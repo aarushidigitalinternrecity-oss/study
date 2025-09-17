@@ -1,151 +1,53 @@
 "use client";
 
 import { useState } from "react";
-import { generatePersonalizedStudyPlan } from "@/ai/flows/generate-personalized-study-plan";
-import { useToast } from "@/hooks/use-toast";
-import useLocalStorage from "@/hooks/use-local-storage";
-import type { StudyPlan, StudyPlanFormValues } from "@/lib/types";
+import { Home as HomeIcon, ListChecks, BarChart2, Settings } from "lucide-react";
 
-import { QuestionnaireForm } from "@/components/questionnaire-form";
-import { StudyPlanView } from "@/components/study-plan-view";
-import { LoadingSpinner } from "@/components/loading-spinner";
-import { HeroCard } from "@/components/hero-card";
-import { Button } from "@/components/ui/button";
-import { Edit, Save, RefreshCw } from "lucide-react";
+import { DashboardView } from "@/components/dashboard-view";
+import { StudyPlanTab } from "@/components/study-plan-tab";
 
-export default function Home() {
-  const [plan, setPlan, isPlanInitialized] = useLocalStorage<StudyPlan | null>(
-    "studyPlan",
-    null
-  );
-  const [isLoading, setIsLoading] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const { toast } = useToast();
+const tabs = [
+  { name: "Dashboard", icon: HomeIcon, content: DashboardView },
+  { name: "Study Plan", icon: ListChecks, content: StudyPlanTab },
+  { name: "Analytics", icon: BarChart2, content: () => <div className="flex justify-center items-center h-full"><p className="text-muted-foreground">Analytics Coming Soon</p></div> },
+  { name: "Settings", icon: Settings, content: () => <div className="flex justify-center items-center h-full"><p className="text-muted-foreground">Settings Coming Soon</p></div> },
+];
 
-  const handleFormSubmit = async (data: StudyPlanFormValues) => {
-    setIsLoading(true);
-    setIsEditing(false);
-    try {
-      const result = await generatePersonalizedStudyPlan(data);
-      if (result && result.dailyTimetable) {
-        setPlan({ ...result, completion: {} });
-        toast({
-          title: "Success!",
-          description: "Your personalized study plan is ready.",
-        });
-      } else {
-        throw new Error("Generated plan is invalid.");
-      }
-    } catch (error) {
-      console.error(error);
-      toast({
-        variant: "destructive",
-        title: "Oh no! Something went wrong.",
-        description:
-          "We couldn't generate your study plan. Please try again later.",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+export default function HomePage() {
+  const [activeTab, setActiveTab] = useState("Dashboard");
 
-  const handlePlanUpdate = (updatedPlan: StudyPlan) => {
-    setPlan(updatedPlan);
-  };
-
-  const handleSave = () => {
-    setIsEditing(false);
-    toast({
-      title: "Plan Saved",
-      description: "Your changes have been successfully saved.",
-    });
-  };
-
-  const handleReset = () => {
-    setPlan(null);
-    setIsEditing(false);
-  };
-
-  const renderContent = () => {
-    if (!isPlanInitialized || isLoading) {
-      return (
-        <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-          <LoadingSpinner />
-          <p className="text-muted-foreground">
-            {isLoading
-              ? "Generating your personalized plan..."
-              : "Loading your plan..."}
-          </p>
-        </div>
-      );
-    }
-
-    if (plan) {
-      return (
-        <StudyPlanView
-          plan={plan}
-          isEditing={isEditing}
-          onPlanChange={handlePlanUpdate}
-        />
-      );
-    }
-
-    return <QuestionnaireForm onSubmit={handleFormSubmit} />;
-  };
+  const ActiveContent = tabs.find((tab) => tab.name === activeTab)?.content || (() => null);
 
   return (
-    <div className="min-h-screen bg-background font-body">
-      <header className="py-4 px-6">
-        <h1 className="text-2xl font-bold font-headline text-primary">
-          StudyFlow
+    <div className="min-h-screen bg-background font-body flex flex-col">
+      <header className="p-4 border-b sticky top-0 bg-background/95 backdrop-blur-sm z-10">
+        <h1 className="text-2xl font-bold font-headline text-primary text-center">
+          {activeTab}
         </h1>
-        <p className="text-muted-foreground">
-          Your personal AI-powered study planner
-        </p>
       </header>
-      <main className="p-4 md:p-6 pb-24">
-        <HeroCard />
-        <div className="mt-8">{renderContent()}</div>
+
+      <main className="flex-grow p-4 md:p-6 pb-24">
+        <ActiveContent />
       </main>
 
-      {isPlanInitialized && !isLoading && (
-        <div className="fixed bottom-6 right-6 flex flex-col gap-4">
-          {plan && (
-            <>
-              {isEditing ? (
-                <Button
-                  size="icon"
-                  className="rounded-full h-14 w-14 shadow-lg"
-                  onClick={handleSave}
-                  aria-label="Save Plan"
-                >
-                  <Save className="h-6 w-6" />
-                </Button>
-              ) : (
-                <Button
-                  size="icon"
-                  className="rounded-full h-14 w-14 shadow-lg"
-                  onClick={() => setIsEditing(true)}
-                  aria-label="Edit Plan"
-                >
-                  <Edit className="h-6 w-6" />
-                </Button>
-              )}
-            </>
-          )}
-          {plan && (
-            <Button
-              size="icon"
-              variant="secondary"
-              className="rounded-full h-14 w-14 shadow-lg"
-              onClick={handleReset}
-              aria-label="Create New Plan"
+      <nav className="fixed bottom-0 left-0 right-0 bg-card border-t shadow-t-lg z-20">
+        <div className="grid grid-cols-4 gap-2 px-2 py-2">
+          {tabs.map((tab) => (
+            <button
+              key={tab.name}
+              onClick={() => setActiveTab(tab.name)}
+              className={`flex flex-col items-center justify-center gap-1 p-2 rounded-lg transition-colors ${
+                activeTab === tab.name
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:bg-accent"
+              }`}
             >
-              <RefreshCw className="h-6 w-6" />
-            </Button>
-          )}
+              <tab.icon className="w-6 h-6" />
+              <span className="text-xs font-medium">{tab.name}</span>
+            </button>
+          ))}
         </div>
-      )}
+      </nav>
     </div>
   );
 }
