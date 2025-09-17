@@ -13,6 +13,7 @@ import { FocusTimerScreen } from "@/screens/focus-timer-screen";
 import { AdaptivePlanScreen } from "@/screens/adaptive-plan-screen";
 import { ProgressTrackerScreen } from "@/screens/progress-tracker-screen";
 import { AddSessionFormScreen } from "@/screens/add-session-form-screen";
+import { AnalyticsScreen } from "@/screens/analytics-screen";
 
 const tabs = [
   { name: "Dashboard", icon: HomeIcon },
@@ -56,7 +57,7 @@ export default function HomePage() {
                 return <StudyPlanTab />;
             }
             if (activeTab === "Analytics") {
-                return <div className="flex justify-center items-center h-full"><p className="text-muted-foreground">Analytics Coming Soon</p></div>;
+                return <AnalyticsScreen plan={plan} />;
             }
             if (activeTab === "Settings") {
                 return <div className="flex justify-center items-center h-full"><p className="text-muted-foreground">Settings Coming Soon</p></div>;
