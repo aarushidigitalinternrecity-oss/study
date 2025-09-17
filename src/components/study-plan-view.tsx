@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from "react";
@@ -64,7 +65,7 @@ export function StudyPlanView({
   const handleAddSlot = (dayIndex: number) => {
     const newPlan = JSON.parse(JSON.stringify(plan));
     newPlan.dailyTimetable[dayIndex].schedule.push({
-      timeSlot: "12-1 pm",
+      timeSlot: "12:00pm-1:00pm",
       subject: "Break",
       topic: "Lunch",
     });
@@ -147,7 +148,7 @@ export function StudyPlanView({
                           </Select>
                           <Input
                             type="text"
-                            value={slot.topic}
+                            value={slot.topic || ""}
                             onChange={(e) =>
                               handleTimeSlotChange(
                                 dayIndex,
@@ -241,3 +242,5 @@ export function StudyPlanView({
     </div>
   );
 }
+
+    

@@ -30,7 +30,7 @@ const subjects = ["Physics", "Chemistry", "Biology", "Math", "Revision", "Break"
 const sessionSchema = z.object({
   subject: z.string().min(1, "Subject is required"),
   topic: z.string().optional(),
-  timeSlot: z.string().regex(/^(\d{1,2}:\d{2}\s?[ap]m)\s?-\s?(\d{1,2}:\d{2}\s?[ap]m)$/i, "Invalid time format. Use '9:00am-10:00am'"),
+  timeSlot: z.string().regex(/^(\d{1,2}:\d{2}\s?[ap]m)-(\d{1,2}:\d{2}\s?[ap]m)$/i, "Invalid format. Use '9:00am-10:00am'"),
 });
 
 type SessionFormValues = z.infer<typeof sessionSchema>;

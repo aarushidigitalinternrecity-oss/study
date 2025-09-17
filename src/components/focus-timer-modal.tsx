@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { StudyPlan, TimeSlot } from "@/lib/types";
+import type { StudyPlan } from "@/lib/types";
 
 interface FocusTimerModalProps {
   isOpen: boolean;
@@ -36,20 +36,21 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
       for (let i = 0; i < todaySchedule.schedule.length; i++) {
         const slot = todaySchedule.schedule[i];
         const isDone = plan.completion[`${dayIndex}-${i}`];
-        const timeParts = slot.timeSlot.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*-\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+        
+        if (!isDone && slot.subject !== "Break") {
+            const timeParts = slot.timeSlot.match(/(\d{1,2}):(\d{2})\s*(am|pm)/i);
+            if(timeParts) {
+                let startHour = parseInt(timeParts[1], 10);
+                const period = timeParts[3].toLowerCase();
+                if (period === 'pm' && startHour !== 12) startHour += 12;
+                if (period === 'am' && startHour === 12) startHour = 0;
+                
+                const startTimeInMinutes = startHour * 60 + parseInt(timeParts[2], 10);
 
-        if (!isDone && slot.subject !== "Break" && timeParts) {
-           let startHour = parseInt(timeParts[1], 10);
-           const startPeriod = (timeParts[3] || 'am').toLowerCase();
-           
-           if(startPeriod === 'pm' && startHour !== 12) startHour+=12;
-           if(startPeriod === 'am' && startHour === 12) startHour=0;
-           
-           const startTimeInMinutes = startHour * 60 + (parseInt(timeParts[2] || "0", 10));
-
-           if (startTimeInMinutes >= now) {
-             return `${dayIndex}-${i}`;
-           }
+                if (startTimeInMinutes >= now) {
+                    return `${dayIndex}-${i}`;
+                }
+            }
         }
       }
     }
@@ -157,6 +158,7 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
               <Input
                 type="number"
                 placeholder="Custom minutes"
+                value={customTime || ''}
                 onChange={(e) => setCustomTime(parseInt(e.target.value, 10))}
               />
               <Button onClick={() => startTimer(customTime)}>Start</Button>
@@ -167,3 +169,5 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
     </Dialog>
   );
 }
+
+    
