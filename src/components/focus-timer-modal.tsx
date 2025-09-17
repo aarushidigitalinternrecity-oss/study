@@ -23,11 +23,12 @@ interface FocusTimerModalProps {
 export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTimerModalProps) {
   const [timer, setTimer] = useState(0);
   const [initialTime, setInitialTime] = useState(0);
-  const [customTime, setCustomTime] = useState(0);
+  const [customTime, setCustomTime] = useState(25);
   const [isActive, setIsActive] = useState(false);
   const [sessionKey, setSessionKey] = useState<string | null>(null);
 
   const findNextSessionKey = useCallback(() => {
+    if (!plan) return null;
     const today = new Date();
     const dayIndex = (today.getDay() + 6) % 7;
     const todaySchedule = plan.dailyTimetable[dayIndex];
@@ -38,19 +39,7 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
         const isDone = plan.completion[`${dayIndex}-${i}`];
         
         if (!isDone && slot.subject !== "Break") {
-            const timeParts = slot.timeSlot.match(/(\d{1,2}):(\d{2})\s*(am|pm)/i);
-            if(timeParts) {
-                let startHour = parseInt(timeParts[1], 10);
-                const period = timeParts[3].toLowerCase();
-                if (period === 'pm' && startHour !== 12) startHour += 12;
-                if (period === 'am' && startHour === 12) startHour = 0;
-                
-                const startTimeInMinutes = startHour * 60 + parseInt(timeParts[2], 10);
-
-                if (startTimeInMinutes >= now) {
-                    return `${dayIndex}-${i}`;
-                }
-            }
+            return `${dayIndex}-${i}`;
         }
       }
     }
@@ -106,7 +95,7 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
     if(isOpen) {
         setIsActive(false);
         setTimer(0);
-        setCustomTime(0);
+        setCustomTime(25);
     }
   }, [isOpen]);
 
@@ -169,5 +158,3 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
     </Dialog>
   );
 }
-
-    

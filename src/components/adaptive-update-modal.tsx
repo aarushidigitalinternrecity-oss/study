@@ -22,6 +22,7 @@ interface AdaptiveUpdateModalProps {
 
 export function AdaptiveUpdateModal({ isOpen, onClose, plan, onPlanChange }: AdaptiveUpdateModalProps) {
   const missedSessions = useMemo(() => {
+    if (!isOpen) return [];
     const sessions: Array<{ session: TimeSlot; dayIndex: number; slotIndex: number }> = [];
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -53,48 +54,50 @@ export function AdaptiveUpdateModal({ isOpen, onClose, plan, onPlanChange }: Ada
     let targetDayIndex;
 
     if (target === "tomorrow") {
-      targetDayIndex = (today.getDay() + 7) % 7; // tomorrow
+      const tomorrow = new Date(today);
+      tomorrow.setDate(today.getDate() + 1);
+      targetDayIndex = (tomorrow.getDay() + 6) % 7; 
     } else { // weekend
-      const currentDay = today.getDay();
-      targetDayIndex = (currentDay < 5) ? 5 : 6; // Fri or Sat
+      const currentDay = today.getDay(); // Sunday is 0, Saturday is 6
+      if (currentDay >= 0 && currentDay <= 5) { // Sun-Fri, move to Saturday
+        targetDayIndex = 5; // Saturday
+      } else { // Saturday, move to next Saturday (or a placeholder logic)
+        targetDayIndex = 5; // Default to Saturday
+      }
     }
 
-    missedSessions.forEach(({ session, dayIndex, slotIndex }) => {
+    missedSessions.forEach(({ session }) => {
       // Add to target day
       newPlan.dailyTimetable[targetDayIndex].schedule.push(session);
-      
-      // Remove from original day
-      const originalDay = newPlan.dailyTimetable[dayIndex];
-      const sessionToRemoveIndex = originalDay.schedule.findIndex((s: TimeSlot) => 
-        s.timeSlot === session.timeSlot && s.subject === session.subject && s.topic === session.topic
-      );
-      if(sessionToRemoveIndex > -1){
-        originalDay.schedule.splice(sessionToRemoveIndex, 1);
-        
-        // Clean up completion data for the shifted indexes
-        const newCompletion: Record<string, boolean> = {};
-        Object.keys(newPlan.completion).forEach(key => {
-            const [d, s] = key.split('-').map(Number);
-            if (d !== dayIndex) {
-                newCompletion[key] = newPlan.completion[key];
-            } else {
-                if(s > sessionToRemoveIndex) {
-                    newCompletion[`${d}-${s-1}`] = newPlan.completion[key];
-                } else if (s < sessionToRemoveIndex) {
-                     newCompletion[key] = newPlan.completion[key];
-                }
-            }
-        });
-        newPlan.completion = newCompletion;
-      }
+    });
+
+    missedSessions.reverse().forEach(({dayIndex, slotIndex}) => {
+        // Remove from original day
+        newPlan.dailyTimetable[dayIndex].schedule.splice(slotIndex, 1);
     });
     
     // Sort the target day's schedule by time
     newPlan.dailyTimetable[targetDayIndex].schedule.sort((a: any, b: any) => {
-        const timeA = new Date(`1970/01/01 ${a.timeSlot.split('-')[0].trim()}`);
-        const timeB = new Date(`1970/01/01 ${b.timeSlot.split('-')[0].trim()}`);
+        const timeA = new Date(`1970/01/01 ${a.timeSlot.split('-')[0].trim().replace(/\s/g, '')}`);
+        const timeB = new Date(`1970/01/01 ${b.timeSlot.split('-')[0].trim().replace(/\s/g, '')}`);
         return timeA.getTime() - timeB.getTime();
     });
+
+    // Re-index completion data
+    const newCompletion: Record<string, boolean> = {};
+    newPlan.dailyTimetable.forEach((day:any, dayIdx:number) => {
+        day.schedule.forEach((slot:any, slotIdx:number) => {
+            const oldKey = Object.keys(plan.completion).find(key => {
+                const [d, s] = key.split('-').map(Number);
+                const oldSlot = plan.dailyTimetable[d]?.schedule[s];
+                return oldSlot && oldSlot.subject === slot.subject && oldSlot.timeSlot === slot.timeSlot && oldSlot.topic === slot.topic;
+            });
+            if(oldKey && plan.completion[oldKey]){
+                newCompletion[`${dayIdx}-${slotIdx}`] = true;
+            }
+        })
+    });
+    newPlan.completion = newCompletion;
 
     onPlanChange(newPlan);
     onClose();
@@ -108,7 +111,7 @@ export function AdaptiveUpdateModal({ isOpen, onClose, plan, onPlanChange }: Ada
           <DialogDescription>
             {missedSessions.length > 0
               ? `You missed ${missedSessions.length} session(s) in the last 2 days. Where should we move them?`
-              : "No missed sessions in the last 2 days. Great job!"}
+              : "You are fully on track 🎉"}
           </DialogDescription>
         </DialogHeader>
         {missedSessions.length > 0 && (
@@ -130,5 +133,3 @@ export function AdaptiveUpdateModal({ isOpen, onClose, plan, onPlanChange }: Ada
     </Dialog>
   );
 }
-
-    

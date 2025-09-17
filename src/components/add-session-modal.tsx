@@ -66,8 +66,8 @@ export function AddSessionModal({ isOpen, onClose, plan, onPlanChange }: AddSess
     
     // Sort today's schedule by time
     newPlan.dailyTimetable[dayIndex].schedule.sort((a: any, b: any) => {
-        const timeA = new Date(`1970/01/01 ${a.timeSlot.split('-')[0].trim()}`);
-        const timeB = new Date(`1970/01/01 ${b.timeSlot.split('-')[0].trim()}`);
+        const timeA = new Date(`1970/01/01 ${a.timeSlot.split('-')[0].trim().replace(/\s/g, '')}`);
+        const timeB = new Date(`1970/01/01 ${b.timeSlot.split('-')[0].trim().replace(/\s/g, '')}`);
         return timeA.getTime() - timeB.getTime();
     });
 
@@ -134,5 +134,3 @@ export function AddSessionModal({ isOpen, onClose, plan, onPlanChange }: AddSess
     </Dialog>
   );
 }
-
-    
