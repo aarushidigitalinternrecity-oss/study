@@ -17,10 +17,10 @@ const features = [
 
 export function HeroCard() {
   return (
-    <Card className="w-full shadow-lg border-none bg-gradient-to-br from-primary to-accent text-primary-foreground">
+    <Card className="w-full shadow-lg border-none bg-gradient-to-br from-primary/70 to-accent/70 text-black">
       <CardHeader>
-        <CardTitle className="text-3xl font-bold text-white">Smart Study Planner</CardTitle>
-        <CardDescription className="text-primary-foreground/90 text-base">
+        <CardTitle className="text-3xl font-bold">Smart Study Planner</CardTitle>
+        <CardDescription className="text-black/90 text-base">
           Your personalized study coach
         </CardDescription>
       </CardHeader>
@@ -29,9 +29,9 @@ export function HeroCard() {
           {features.map((feature, index) => (
             <li key={index} className="flex flex-col items-center gap-2">
               <div className="flex items-center justify-center w-12 h-12 bg-white/20 rounded-full">
-                <feature.icon className="w-6 h-6 text-white" />
+                <feature.icon className="w-6 h-6 text-black" />
               </div>
-              <span className="text-sm font-medium text-white">{feature.text}</span>
+              <span className="text-sm font-medium">{feature.text}</span>
             </li>
           ))}
         </ul>
