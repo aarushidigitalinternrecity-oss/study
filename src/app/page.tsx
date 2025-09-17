@@ -11,8 +11,7 @@ import { StudyPlanView } from "@/components/study-plan-view";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { HeroCard } from "@/components/hero-card";
 import { Button } from "@/components/ui/button";
-import { Edit, Save, Plus, RefreshCw } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Edit, Save, RefreshCw } from "lucide-react";
 
 export default function Home() {
   const [plan, setPlan, isPlanInitialized] = useLocalStorage<StudyPlan | null>(
@@ -29,7 +28,7 @@ export default function Home() {
     try {
       const result = await generatePersonalizedStudyPlan(data);
       if (result && result.dailyTimetable) {
-        setPlan(result);
+        setPlan({ ...result, completion: {} });
         toast({
           title: "Success!",
           description: "Your personalized study plan is ready.",

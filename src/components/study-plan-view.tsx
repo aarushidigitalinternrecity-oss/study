@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import type { StudyPlan, DaySchedule, TimeSlot } from "@/lib/types";
 import {
   Card,
   CardContent,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -17,10 +18,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Trash2, Plus } from "lucide-react";
-import { Separator } from "./ui/separator";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Progress } from "@/components/ui/progress";
+import { Trash2, Plus, Flame } from "lucide-react";
+import { WeeklyStreak } from "./weekly-streak";
 
-const subjects = ["Physics", "Chemistry", "Biology", "Math", "Revision", "Break", "Other"];
+const subjects = [
+  "Physics",
+  "Chemistry",
+  "Biology",
+  "Math",
+  "Revision",
+  "Break",
+  "Other",
+];
 
 interface StudyPlanViewProps {
   plan: StudyPlan;
@@ -43,7 +54,7 @@ export function StudyPlanView({
     newPlan.dailyTimetable[dayIndex].schedule[slotIndex][field] = value;
     onPlanChange(newPlan);
   };
-  
+
   const handleRemoveSlot = (dayIndex: number, slotIndex: number) => {
     const newPlan = JSON.parse(JSON.stringify(plan));
     newPlan.dailyTimetable[dayIndex].schedule.splice(slotIndex, 1);
@@ -60,111 +71,169 @@ export function StudyPlanView({
     onPlanChange(newPlan);
   };
 
+  const handleToggleDone = (dayIndex: number, slotIndex: number) => {
+    const newPlan = JSON.parse(JSON.stringify(plan));
+    const completionKey = `${dayIndex}-${slotIndex}`;
+    newPlan.completion[completionKey] = !newPlan.completion[completionKey];
+    onPlanChange(newPlan);
+  };
+
+  const calculateDailyCompletion = (day: DaySchedule, dayIndex: number) => {
+    const totalSlots = day.schedule.length;
+    if (totalSlots === 0) return 0;
+    const completedSlots = day.schedule.filter(
+      (_, slotIndex) => plan.completion[`${dayIndex}-${slotIndex}`]
+    ).length;
+    return (completedSlots / totalSlots) * 100;
+  };
+
   return (
     <div className="space-y-6">
-      {plan.dailyTimetable.map((day: DaySchedule, dayIndex: number) => (
-        <Card key={day.day} className="shadow-md border-none overflow-hidden">
-          <CardHeader className="bg-accent/50">
-            <CardTitle className="font-headline text-xl">{day.day}</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="divide-y divide-border">
-              {day.schedule.map((slot, slotIndex) => (
-                <div
-                  key={slotIndex}
-                  className="flex items-center gap-4 p-4"
-                >
-                  {isEditing ? (
-                    <>
-                      <Input
-                        type="text"
-                        value={slot.timeSlot}
-                        onChange={(e) =>
-                          handleTimeSlotChange(
-                            dayIndex,
-                            slotIndex,
-                            "timeSlot",
-                            e.target.value
-                          )
-                        }
-                        className="w-28"
-                      />
-                      <div className="flex-grow">
-                        <Select
-                          value={slot.subject}
-                          onValueChange={(value) =>
-                            handleTimeSlotChange(
-                              dayIndex,
-                              slotIndex,
-                              "subject",
-                              value
-                            )
-                          }
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select subject" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {subjects.map((s) => (
-                              <SelectItem key={s} value={s}>
-                                {s}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+      <WeeklyStreak plan={plan} />
+      {plan.dailyTimetable.map((day: DaySchedule, dayIndex: number) => {
+        const dailyCompletion = calculateDailyCompletion(day, dayIndex);
+        return (
+          <Card
+            key={day.day}
+            className="shadow-md border-none overflow-hidden"
+          >
+            <CardHeader className="bg-accent/50">
+              <CardTitle className="font-headline text-xl">{day.day}</CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="divide-y divide-border">
+                {day.schedule.map((slot, slotIndex) => (
+                  <div key={slotIndex} className="flex items-center gap-4 p-4">
+                    {isEditing ? (
+                      <>
                         <Input
                           type="text"
-                          value={slot.topic}
+                          value={slot.timeSlot}
                           onChange={(e) =>
                             handleTimeSlotChange(
                               dayIndex,
                               slotIndex,
-                              "topic",
+                              "timeSlot",
                               e.target.value
                             )
                           }
-                          placeholder="Topic (optional)"
-                          className="mt-2"
+                          className="w-28"
                         />
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleRemoveSlot(dayIndex, slotIndex)}
-                      >
-                        <Trash2 className="h-5 w-5 text-destructive" />
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <div className="w-24 text-muted-foreground font-medium">
-                        {slot.timeSlot}
-                      </div>
-                      <div className="flex-grow">
-                        <p className="font-semibold text-primary-foreground-">
-                          {slot.subject}
-                        </p>
-                        {slot.topic && (
-                          <p className="text-sm text-muted-foreground">
-                            {slot.topic}
+                        <div className="flex-grow">
+                          <Select
+                            value={slot.subject}
+                            onValueChange={(value) =>
+                              handleTimeSlotChange(
+                                dayIndex,
+                                slotIndex,
+                                "subject",
+                                value
+                              )
+                            }
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select subject" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {subjects.map((s) => (
+                                <SelectItem key={s} value={s}>
+                                  {s}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Input
+                            type="text"
+                            value={slot.topic}
+                            onChange={(e) =>
+                              handleTimeSlotChange(
+                                dayIndex,
+                                slotIndex,
+                                "topic",
+                                e.target.value
+                              )
+                            }
+                            placeholder="Topic (optional)"
+                            className="mt-2"
+                          />
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleRemoveSlot(dayIndex, slotIndex)}
+                        >
+                          <Trash2 className="h-5 w-5 text-destructive" />
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Checkbox
+                          id={`${day.day}-${slotIndex}`}
+                          checked={
+                            plan.completion[`${dayIndex}-${slotIndex}`] || false
+                          }
+                          onCheckedChange={() =>
+                            handleToggleDone(dayIndex, slotIndex)
+                          }
+                        />
+                        <div className="w-24 text-muted-foreground font-medium">
+                          {slot.timeSlot}
+                        </div>
+                        <div className="flex-grow">
+                          <p
+                            className={`font-semibold ${
+                              plan.completion[`${dayIndex}-${slotIndex}`]
+                                ? "line-through text-muted-foreground"
+                                : "text-primary-foreground-"
+                            }`}
+                          >
+                            {slot.subject}
                           </p>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-              ))}
-            </div>
-             {isEditing && (
+                          {slot.topic && (
+                            <p
+                              className={`text-sm ${
+                                plan.completion[`${dayIndex}-${slotIndex}`]
+                                  ? "line-through text-muted-foreground"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
+                              {slot.topic}
+                            </p>
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {isEditing && (
                 <div className="p-4 bg-gray-50">
-                    <Button variant="outline" className="w-full" onClick={() => handleAddSlot(dayIndex)}>
-                        <Plus className="mr-2 h-4 w-4" /> Add Session
-                    </Button>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => handleAddSlot(dayIndex)}
+                  >
+                    <Plus className="mr-2 h-4 w-4" /> Add Session
+                  </Button>
                 </div>
+              )}
+            </CardContent>
+            {!isEditing && day.schedule.length > 0 && (
+              <CardFooter className="p-4 bg-accent/20">
+                <div className="w-full flex items-center gap-4">
+                  <span className="text-sm text-muted-foreground w-24">
+                    Completion
+                  </span>
+                  <Progress value={dailyCompletion} className="h-2" />
+                  <span className="text-sm font-bold w-12 text-right">
+                    {Math.round(dailyCompletion)}%
+                  </span>
+                </div>
+              </CardFooter>
             )}
-          </CardContent>
-        </Card>
-      ))}
+          </Card>
+        );
+      })}
     </div>
   );
 }
