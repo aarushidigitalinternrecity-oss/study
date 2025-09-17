@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -17,6 +18,10 @@ export function StudyPlanTab() {
     "studyPlan",
     null
   );
+  const [, setQuestionnaireData] = useLocalStorage<StudyPlanFormValues | null>(
+      "questionnaire",
+      null
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
@@ -25,6 +30,7 @@ export function StudyPlanTab() {
     setIsLoading(true);
     setIsEditing(false);
     try {
+      setQuestionnaireData(data);
       const result = await generatePersonalizedStudyPlan(data);
       if (result && result.dailyTimetable) {
         setPlan({ ...result, completion: {} });
@@ -62,6 +68,7 @@ export function StudyPlanTab() {
 
   const handleReset = () => {
     setPlan(null);
+    setQuestionnaireData(null);
     setIsEditing(false);
   };
 

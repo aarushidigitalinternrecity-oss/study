@@ -14,6 +14,7 @@ import { AdaptivePlanScreen } from "@/screens/adaptive-plan-screen";
 import { ProgressTrackerScreen } from "@/screens/progress-tracker-screen";
 import { AddSessionFormScreen } from "@/screens/add-session-form-screen";
 import { AnalyticsScreen } from "@/screens/analytics-screen";
+import { WeeklyReviewScreen } from "@/screens/weekly-review-screen";
 
 const tabs = [
   { name: "Dashboard", icon: HomeIcon },
@@ -22,7 +23,7 @@ const tabs = [
   { name: "Settings", icon: Settings },
 ];
 
-export type Screen = "Dashboard" | "FocusTimer" | "AdaptivePlan" | "ProgressTracker" | "AddSession";
+export type Screen = "Dashboard" | "FocusTimer" | "AdaptivePlan" | "ProgressTracker" | "AddSession" | "WeeklyReview";
 
 
 export default function HomePage() {
@@ -49,9 +50,11 @@ export default function HomePage() {
             return <ProgressTrackerScreen onBack={() => navigateTo("Dashboard")} plan={plan} onPlanChange={handlePlanChange} />;
         case "AddSession":
             return <AddSessionFormScreen onBack={() => navigateTo("Dashboard")} plan={plan} onPlanChange={handlePlanChange} />;
+        case "WeeklyReview":
+            return <WeeklyReviewScreen onBack={() => navigateTo("Dashboard")} plan={plan} onPlanChange={handlePlanChange} />;
         default:
              if (activeTab === "Dashboard") {
-                return <DashboardView navigateTo={navigateTo} />;
+                return <DashboardView navigateTo={navigateTo} plan={plan} />;
             }
             if (activeTab === "Study Plan") {
                 return <StudyPlanTab />;
@@ -73,6 +76,7 @@ export default function HomePage() {
             case 'AdaptivePlan': return 'Adaptive Plan Update';
             case 'ProgressTracker': return 'Today\'s Progress';
             case 'AddSession': return 'Add Study Session';
+            case 'WeeklyReview': return 'Weekly Plan Review';
             default: return 'Dashboard';
         }
     }
@@ -115,4 +119,3 @@ export default function HomePage() {
     </div>
   );
 }
-

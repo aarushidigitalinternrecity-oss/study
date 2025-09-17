@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
 import {
   Award,
   BarChart,
@@ -18,15 +19,37 @@ import {
   Timer,
   PlusCircle,
   CalendarCheck,
+  Calendar,
 } from "lucide-react";
 import useLocalStorage from "@/hooks/use-local-storage";
 import type { StudyPlan } from "@/lib/types";
 import { HeroCard } from "./hero-card";
 import type { Screen } from "@/app/page";
 
-export function DashboardView({ navigateTo }: { navigateTo: (screen: Screen) => void }) {
-  const [plan] = useLocalStorage<StudyPlan | null>("studyPlan", null);
-  
+export function DashboardView({ navigateTo, plan: currentPlan }: { navigateTo: (screen: Screen) => void, plan: StudyPlan | null }) {
+  const [plan] = useLocalStorage<StudyPlan | null>("studyPlan", currentPlan);
+  const [lastWeeklyUpdate, setLastWeeklyUpdate] = useLocalStorage<string | null>("lastWeeklyUpdate", null);
+  const [showWeeklyUpdateCard, setShowWeeklyUpdateCard] = useState(false);
+
+  useEffect(() => {
+    const today = new Date();
+    const lastUpdateDate = lastWeeklyUpdate ? new Date(lastWeeklyUpdate) : null;
+    const isMonday = today.getDay() === 1;
+
+    if (isMonday) {
+        if (!lastUpdateDate || (today.getTime() - lastUpdateDate.getTime()) > 6 * 24 * 60 * 60 * 1000) {
+            setShowWeeklyUpdateCard(true);
+        }
+    }
+  }, [lastWeeklyUpdate]);
+
+  const handleReviewPlan = () => {
+    navigateTo("WeeklyReview");
+    const today = new Date();
+    setLastWeeklyUpdate(today.toISOString());
+    setShowWeeklyUpdateCard(false);
+  }
+
   const { weeklyCompletion, streak, nextSession, achievement, todayCompletion } = useMemo(() => {
     if (!plan) {
       return {
@@ -65,21 +88,24 @@ export function DashboardView({ navigateTo }: { navigateTo: (screen: Screen) => 
     // Find next session
     let nextSessionStr = "All sessions done for today!";
     if (todaySchedule && todaySchedule.day.toLowerCase() === today.toLocaleString('en-US', { weekday: 'long' }).toLowerCase()) {
-      const now = today.getHours() * 60 + today.getMinutes();
+      const now = new Date();
       for (let i = 0; i < todaySchedule.schedule.length; i++) {
         const slot = todaySchedule.schedule[i];
         const isDone = plan.completion[`${adjustedDayIndex}-${i}`];
         
         if (!isDone && slot.subject !== "Break") {
-          const timeParts = slot.timeSlot.match(/(\d{1,2}):(\d{2})\s*(am|pm)/i);
+          const timeParts = slot.timeSlot.match(/(\d{1,2}):?(\d{2})?\s*(am|pm)/i);
           if (timeParts) {
             let startHour = parseInt(timeParts[1], 10);
+            const startMinutes = timeParts[2] ? parseInt(timeParts[2], 10) : 0;
             const period = timeParts[3].toLowerCase();
             if (period === 'pm' && startHour !== 12) startHour += 12;
             if (period === 'am' && startHour === 12) startHour = 0;
-            const startTimeInMinutes = startHour * 60 + parseInt(timeParts[2], 10);
+            
+            const sessionStartTime = new Date();
+            sessionStartTime.setHours(startHour, startMinutes, 0, 0);
 
-            if (startTimeInMinutes >= now) {
+            if (sessionStartTime > now) {
               nextSessionStr = `${slot.subject} at ${slot.timeSlot}`;
               break;
             }
@@ -87,6 +113,7 @@ export function DashboardView({ navigateTo }: { navigateTo: (screen: Screen) => 
         }
       }
     }
+
 
     // Calculate streak
     let currentStreak = 0;
@@ -98,17 +125,19 @@ export function DashboardView({ navigateTo }: { navigateTo: (screen: Screen) => 
         dateToCheck.setDate(todayDate.getDate() - i);
         const dayIndex = (dateToCheck.getDay() + 6) % 7;
         
-        const daySchedule = plan.dailyTimetable[dayIndex];
-        if (daySchedule && daySchedule.day.toLowerCase() === dateToCheck.toLocaleString('en-US', { weekday: 'long' }).toLowerCase()) {
+        const daySchedule = plan.dailyTimetable.find(d => d.day.toLowerCase() === dateToCheck.toLocaleString('en-US', { weekday: 'long' }).toLowerCase());
+
+        if (daySchedule) {
             const studySlots = daySchedule.schedule.filter(s => s.subject !== "Break");
             if (studySlots.length === 0) {
                 if (i > 0) continue; // Don't count rest days as part of the streak unless it's today.
                 else break;
             }
 
+            const dayInPlanIndex = plan.dailyTimetable.findIndex(d => d.day === daySchedule.day);
             const completedCount = studySlots.filter((slot) => {
                 const originalIndex = daySchedule.schedule.indexOf(slot);
-                return plan.completion[`${dayIndex}-${originalIndex}`];
+                return plan.completion[`${dayInPlanIndex}-${originalIndex}`];
             }).length;
             
             const completionPercentage = (completedCount / studySlots.length) * 100;
@@ -151,6 +180,18 @@ export function DashboardView({ navigateTo }: { navigateTo: (screen: Screen) => 
 
   return (
     <div className="space-y-6">
+      {showWeeklyUpdateCard && (
+        <Card className="w-full shadow-lg border-none bg-gradient-to-br from-green-400 to-blue-500 text-white">
+          <CardHeader>
+            <CardTitle className="text-3xl font-bold text-white flex items-center gap-2"><Calendar /> Your New Weekly Plan is Ready!</CardTitle>
+            <p className="text-white/90 text-base">Based on last week’s progress, here’s your personalized plan.</p>
+          </CardHeader>
+          <CardContent>
+            <Button onClick={handleReviewPlan} className="bg-white text-blue-500 hover:bg-white/90">Review Plan</Button>
+          </CardContent>
+        </Card>
+      )}
+
       <HeroCard nextSession={nextSession} motivation={motivation} />
 
       <div className="grid gap-4 md:grid-cols-2">
