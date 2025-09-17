@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import type { StudyPlan } from "@/lib/types";
 
 interface FocusTimerModalProps {
@@ -54,7 +53,6 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
     const dayIndex = (today.getDay() + 6) % 7;
     const todaySchedule = plan.dailyTimetable[dayIndex];
     if (todaySchedule) {
-      const now = today.getHours() * 60 + today.getMinutes();
       for (let i = 0; i < todaySchedule.schedule.length; i++) {
         const slot = todaySchedule.schedule[i];
         const isDone = plan.completion[`${dayIndex}-${i}`];
@@ -148,5 +146,3 @@ export function FocusTimerModal({ isOpen, onClose, plan, onPlanChange }: FocusTi
     </Dialog>
   );
 }
-
-    

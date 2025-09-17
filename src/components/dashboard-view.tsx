@@ -28,6 +28,7 @@ import { FocusTimerModal } from "./focus-timer-modal";
 import { AddSessionModal } from "./add-session-modal";
 import { TodaysProgressModal } from "./todays-progress-modal";
 import { AdaptiveUpdateModal } from "./adaptive-update-modal";
+import { HeroCard } from "./hero-card";
 
 export function DashboardView() {
   const [plan, setPlan] = useLocalStorage<StudyPlan | null>("studyPlan", null);
@@ -110,21 +111,7 @@ export function DashboardView() {
 
   return (
     <div className="space-y-6">
-      <Card className="w-full shadow-lg border-none bg-gradient-to-br from-primary/80 to-accent/80 text-black">
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold">StudyFlow</CardTitle>
-          <CardDescription className="text-black/90">
-            Your personalized study coach
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-center italic text-black/90">"{motivation}"</p>
-          <div className="p-3 bg-black/20 rounded-lg text-center">
-            <h4 className="font-semibold text-white">Next Session:</h4>
-            <p className="font-bold text-white">{nextSession}</p>
-          </div>
-        </CardContent>
-      </Card>
+      <HeroCard nextSession={nextSession} motivation={motivation} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
@@ -236,5 +223,3 @@ export function DashboardView() {
     </div>
   );
 }
-
-    
